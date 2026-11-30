@@ -24,17 +24,17 @@
 
 <InteractionContainer labelFor={id} label={label}  helperText={helperText} isOpen={String(currentValue).length>0 } isActive={isActive}>
     {#if type&&["text","date","email"].includes(type)}
-    <input type={type||"text"} required={required} class="formField textField" bind:value={currentValue}
+    <input type={type||"text"} required={required} id={id} class="formField textField" bind:value={currentValue}
         onfocus={()=>{isActive = true}}
         onblur={()=>{isActive = false}}
     />
     {/if}
     {#if type == "textarea"}
-    <textarea bind:value={currentValue} onblur={()=>{isActive=false}} onfocus={()=>{isActive=true}} class="formField bigTextField"></textarea>
+    <textarea bind:value={currentValue} id={id} onblur={()=>{isActive=false}} onfocus={()=>{isActive=true}} class="formField bigTextField"></textarea>
     {/if}
     {#if (type =="dropdown")}
 
-        <select class="formField textField opacity-0" bind:value={currentValue}
+        <select class="formField textField opacity-0" id={id} bind:value={currentValue}
             onfocus={()=>{isActive = true}}
             onblur={()=>{isActive = false}}
         >
