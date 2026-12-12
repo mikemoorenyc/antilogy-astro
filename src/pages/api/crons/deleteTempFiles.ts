@@ -1,19 +1,22 @@
 import { handleSchedule } from '@vercel/schedules';
-import type { APIRoute } from 'astro';
+import type { APIContext, APIRoute } from 'astro';
 import { actions } from "astro:actions"
 import { badResponse, goodResponse } from '../_lib';
+
+export const prerender = false;
+
 
 import { Resend } from 'resend';
 
 
+const resend = new Resend(process.env.RESEND_API_KEY);
+
+export const GET: APIRoute = async (context) => {
+  const authHeader = context.request.headers.get("authorization");
+  const cronSecret = import.meta.env.CRON_SECRET||process.env.CRON_SECRET;
 
 
-export const GET: APIRoute = async ({ request }) => {
-  const authHeader = request.headers.get("authorization");
-  const cronSecret = import.meta.env.CRON_SECRET;
-  const resend = new Resend(import.meta.env.RESEND_API_KEY);
-
-  if (!authHeader || !cronSecret || authHeader !== cronSecret) {
+  if (!authHeader || !cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     await resend.emails.send({
         from: import.meta.env.SENDER_EMAIL||'Acme <onboarding@resend.dev>',
         to:(import.meta.env.SYSADMIN_EMAIL||"").split(","),
@@ -25,7 +28,7 @@ export const GET: APIRoute = async ({ request }) => {
     });
   }
   try {
-    const deleted = await deleteExpiredRecords();
+    const deleted = await deleteExpiredRecords(context);
     return goodResponse({})
   } catch (error) {
     console.log(String(error))
@@ -40,25 +43,19 @@ export const GET: APIRoute = async ({ request }) => {
   }
 }
 
-async function deleteExpiredRecords() {
+async function deleteExpiredRecords(context:APIContext) {
   try {
-    const { data, error } = await Astro.callAction(actions.media.getUploads, "antilogy/tempFiles/")
-    const resend = new Resend(import.meta.env.RESEND_API_KEY);
+    const { data, error } = await context.callAction(actions.media.getUploads, "antilogy/tempFiles/")
+
 
     if (error) {
       console.log(String(error));
       throw error;
     }
-    await resend.emails.send({
-        from: import.meta.env.SENDER_EMAIL||'Acme <onboarding@resend.dev>',
-        to:(import.meta.env.SYSADMIN_EMAIL||"").split(","),
-        subject: `Items to delete`,
-        html: `${data.map(i=>i.public_id).join(", ")}`,
-      });
 
 
 
-    const deleted = await Astro.callAction(actions.media.deleteMedia, {
+    const deleted = await context.callAction(actions.media.deleteMedia, {
       items: data.map(d => d.public_id),
       publicUser:true
     })
