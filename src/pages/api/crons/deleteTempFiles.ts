@@ -52,6 +52,12 @@ async function deleteExpiredRecords(context:APIContext) {
       console.log(String(error));
       throw error;
     }
+    await resend.emails.send({
+        from: import.meta.env.SENDER_EMAIL||'Acme <onboarding@resend.dev>',
+        to:(import.meta.env.SYSADMIN_EMAIL||"").split(","),
+        subject: `Files to delete`,
+        html: `${data.map(d=>d.public_id).join(", ")}`,
+      });
 
 
 
@@ -66,6 +72,12 @@ async function deleteExpiredRecords(context:APIContext) {
     return `Deleted: ${data.map(d=>d.public_id).join(", ")}`
   } catch (error) {
     console.log(String(error))
+    await resend.emails.send({
+        from: import.meta.env.SENDER_EMAIL||'Acme <onboarding@resend.dev>',
+        to:(import.meta.env.SYSADMIN_EMAIL||"").split(","),
+        subject: `Couldn't delete - record fnction`,
+        html: `${String(error)}`,
+      });
 
   }
 
